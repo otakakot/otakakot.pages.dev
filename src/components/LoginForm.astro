@@ -41,7 +41,7 @@
 
 	<p class="signup">
 		アカウントをお持ちでないですか？
-		<a href="#" class="signup-link">新規登録</a>
+		<a href="/signup" class="signup-link">新規登録</a>
 	</p>
 
 	<div class="card-links">
@@ -234,8 +234,9 @@
 			return
 		}
 
-		if (password.length < 8) {
-			showError('パスワードは8文字以上で入力してください。')
+		const passwordLength = Array.from(password).length
+		if (passwordLength < 8 || passwordLength > 72) {
+			showError('パスワードは8〜72文字で入力してください。')
 			return
 		}
 

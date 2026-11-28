@@ -1,0 +1,805 @@
+<div class="card signup-card">
+	<img class="logo" src="/icon.jpg" alt="otakakotのアイコン" />
+
+	<h1 id="signupTitle">新規登録</h1>
+	<p class="subtitle" id="signupSubtitle">
+		メールアドレスを認証してアカウントを作成します。
+	</p>
+
+	<ol class="steps" id="signupSteps" aria-label="登録手順">
+		<li class="step is-active" id="emailStepIndicator" aria-current="step">
+			<span class="step-number">1</span>
+			<span>メールアドレス</span>
+		</li>
+		<li class="step-line" aria-hidden="true"></li>
+		<li class="step" id="verificationStepIndicator">
+			<span class="step-number">2</span>
+			<span>認証と登録</span>
+		</li>
+	</ol>
+
+	<form id="emailForm" novalidate>
+		<div class="field">
+			<label class="label" for="signupEmail">メールアドレス</label>
+			<input
+				class="input"
+				id="signupEmail"
+				name="email"
+				type="email"
+				autocomplete="email"
+				autocapitalize="none"
+				spellcheck="false"
+				maxlength="254"
+				required
+				placeholder="user@example.com"
+			/>
+		</div>
+
+		<div id="emailFormError" class="form-error" role="alert" aria-live="assertive"></div>
+
+		<button type="submit" class="btn btn-primary" id="emailSubmitButton">
+			認証コードを送信
+		</button>
+	</form>
+
+	<form id="verificationForm" novalidate hidden>
+		<p class="verification-message">
+			<strong id="verificationEmail"></strong> に届く6桁の認証コードを入力してください。
+		</p>
+
+		<div class="field">
+			<label class="label" for="signupCode">認証コード</label>
+			<input
+				class="input code-input"
+				id="signupCode"
+				name="code"
+				type="text"
+				inputmode="numeric"
+				autocomplete="one-time-code"
+				maxlength="6"
+				pattern="[0-9]{6}"
+				required
+				placeholder="012345"
+			/>
+		</div>
+
+		<div class="field">
+			<label class="label" for="signupPassword">パスワード</label>
+			<div class="password-wrap">
+				<input
+					class="input"
+					id="signupPassword"
+					name="password"
+					type="password"
+					autocomplete="new-password"
+					minlength="8"
+					aria-describedby="passwordHint"
+					required
+					placeholder="8〜72文字"
+				/>
+				<button
+					type="button"
+					class="toggle-password"
+					data-toggle-password
+					data-target="signupPassword"
+					aria-controls="signupPassword"
+					aria-label="パスワードを表示"
+					aria-pressed="false"
+				>
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+						<circle cx="12" cy="12" r="3"></circle>
+					</svg>
+				</button>
+			</div>
+			<p class="form-hint" id="passwordHint">8〜72文字で入力してください。</p>
+		</div>
+
+		<div class="field">
+			<label class="label" for="confirmPassword">パスワード（確認）</label>
+			<div class="password-wrap">
+				<input
+					class="input"
+					id="confirmPassword"
+					name="confirmPassword"
+					type="password"
+					autocomplete="new-password"
+					minlength="8"
+					required
+					placeholder="もう一度入力してください"
+				/>
+				<button
+					type="button"
+					class="toggle-password"
+					data-toggle-password
+					data-target="confirmPassword"
+					aria-controls="confirmPassword"
+					aria-label="確認用パスワードを表示"
+					aria-pressed="false"
+				>
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+						<circle cx="12" cy="12" r="3"></circle>
+					</svg>
+				</button>
+			</div>
+		</div>
+
+		<div id="verificationNotice" class="form-notice" role="status" hidden></div>
+		<div id="verificationFormError" class="form-error" role="alert" aria-live="assertive"></div>
+
+		<p class="form-hint expiry" id="expiryStatus" aria-live="polite"></p>
+
+		<button type="submit" class="btn btn-primary" id="verificationSubmitButton">
+			登録する
+		</button>
+
+		<div class="resend-row">
+			<button type="button" class="text-button" id="resendButton" disabled>
+				認証コードを再送信
+			</button>
+			<span id="resendStatus" aria-live="polite"></span>
+		</div>
+
+		<button type="button" class="text-button change-email" id="changeEmailButton">
+			メールアドレスを変更
+		</button>
+	</form>
+
+	<section id="completion" aria-labelledby="completionTitle" hidden>
+		<div class="completion-icon" aria-hidden="true">
+			<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M20 6 9 17l-5-5"></path>
+			</svg>
+		</div>
+		<h1 id="completionTitle">登録完了</h1>
+		<p class="completion-message">
+			<strong id="completionEmail"></strong> のアカウント登録が完了しました。<br />
+			ログインしてご利用ください。
+		</p>
+		<a href="/" class="btn btn-primary">ログイン画面へ</a>
+	</section>
+
+	<p class="auth-switch" id="authSwitch">
+		すでにアカウントをお持ちですか？
+		<a href="/">ログイン</a>
+	</p>
+</div>
+
+<style>
+	.signup-card {
+		padding: 40px 36px 36px;
+	}
+
+	.logo {
+		display: block;
+		width: 96px;
+		height: 96px;
+		margin: 0 auto 24px;
+		object-fit: cover;
+		border-radius: 50%;
+	}
+
+	.subtitle {
+		margin: 0 0 28px;
+		color: var(--muted);
+		font-size: 14px;
+		line-height: 1.7;
+		text-align: center;
+	}
+
+	.steps {
+		display: flex;
+		align-items: center;
+		margin: 0 0 28px;
+		padding: 0;
+		list-style: none;
+	}
+
+	.step {
+		display: flex;
+		align-items: center;
+		gap: 7px;
+		color: var(--subtle);
+		font-size: 12px;
+		white-space: nowrap;
+	}
+
+	.step-number {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 24px;
+		height: 24px;
+		border: 1px solid var(--border);
+		border-radius: 50%;
+		font-size: 12px;
+		font-weight: 700;
+	}
+
+	.step.is-active {
+		color: var(--primary);
+		font-weight: 600;
+	}
+
+	.step.is-active .step-number {
+		border-color: var(--accent);
+		background: var(--accent);
+		color: #fff;
+	}
+
+	.step.is-complete .step-number {
+		border-color: var(--primary);
+		background: var(--primary);
+		color: #fff;
+	}
+
+	.step-line {
+		flex: 1;
+		height: 1px;
+		margin: 0 12px;
+		background: var(--border);
+	}
+
+	.field {
+		margin-bottom: 20px;
+	}
+
+	.label {
+		display: block;
+		margin-bottom: 6px;
+		color: var(--subtle);
+		font-size: 13px;
+		font-weight: 500;
+	}
+
+	.input {
+		width: 100%;
+		padding: 16px;
+		border: 1px solid var(--border);
+		border-radius: 14px;
+		outline: none;
+		background: var(--input-bg);
+		color: var(--text);
+		font-size: 15px;
+		transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+	}
+
+	.input:focus {
+		border-color: var(--primary);
+		background: var(--card);
+		box-shadow: 0 0 0 3px rgba(62, 79, 99, 0.1);
+	}
+
+	.input:disabled {
+		cursor: not-allowed;
+		opacity: 0.65;
+	}
+
+	.code-input {
+		font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+		font-size: 20px;
+		letter-spacing: 0.2em;
+		text-align: center;
+	}
+
+	.password-wrap {
+		position: relative;
+	}
+
+	.password-wrap .input {
+		padding-right: 44px;
+	}
+
+	.toggle-password {
+		position: absolute;
+		top: 50%;
+		right: 12px;
+		padding: 6px;
+		border: 0;
+		background: none;
+		color: var(--subtle);
+		cursor: pointer;
+		transform: translateY(-50%);
+		transition: color 0.2s;
+	}
+
+	.toggle-password:hover {
+		color: var(--primary);
+	}
+
+	.form-hint {
+		margin: 7px 0 0;
+		color: var(--muted);
+		font-size: 12px;
+		line-height: 1.6;
+	}
+
+	.verification-message {
+		margin: 0 0 24px;
+		padding: 14px 16px;
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		background: var(--input-bg);
+		color: var(--muted);
+		font-size: 13px;
+		line-height: 1.7;
+		overflow-wrap: anywhere;
+	}
+
+	.verification-message strong {
+		color: var(--text);
+	}
+
+	.form-notice {
+		margin: -8px 0 20px;
+		padding: 12px 14px;
+		border: 1px solid #b7e4c7;
+		border-radius: 10px;
+		background: #f0fdf4;
+		color: #166534;
+		font-size: 13px;
+		line-height: 1.6;
+	}
+
+	.expiry {
+		margin: -4px 0 16px;
+		text-align: center;
+	}
+
+	.resend-row {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		margin-top: 16px;
+		color: var(--muted);
+		font-size: 12px;
+	}
+
+	.text-button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--primary);
+		font-size: 13px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.text-button:hover:not(:disabled) {
+		color: var(--accent);
+		text-decoration: underline;
+	}
+
+	.text-button:disabled {
+		color: var(--subtle);
+		cursor: not-allowed;
+	}
+
+	.change-email {
+		display: block;
+		margin: 20px auto 0;
+	}
+
+	.auth-switch {
+		margin: 28px 0 0;
+		color: var(--muted);
+		font-size: 14px;
+		text-align: center;
+	}
+
+	.auth-switch a {
+		margin-left: 4px;
+		color: var(--accent);
+		font-weight: 600;
+	}
+
+	.auth-switch a:hover {
+		color: var(--accent-dark);
+		text-decoration: underline;
+	}
+
+	.completion {
+		text-align: center;
+	}
+
+	.completion-icon {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 64px;
+		height: 64px;
+		margin-bottom: 20px;
+		border-radius: 50%;
+		background: #f0fdf4;
+		color: #16803a;
+	}
+
+	.completion-message {
+		margin: 0 0 28px;
+		color: var(--muted);
+		font-size: 14px;
+		line-height: 1.8;
+		overflow-wrap: anywhere;
+	}
+
+	.completion-message strong {
+		color: var(--text);
+	}
+
+	.signup-card [hidden] {
+		display: none;
+	}
+
+	@media (max-width: 520px) {
+		.signup-card {
+			padding: 32px 24px 28px;
+		}
+
+		.step {
+			gap: 5px;
+			font-size: 11px;
+		}
+
+		.step-line {
+			margin: 0 8px;
+		}
+	}
+</style>
+
+<script>
+	import { ApiError, signup, startSignup } from '../api'
+
+	const title = document.getElementById('signupTitle') as HTMLHeadingElement
+	const subtitle = document.getElementById('signupSubtitle') as HTMLParagraphElement
+	const steps = document.getElementById('signupSteps') as HTMLOListElement
+	const emailStepIndicator = document.getElementById('emailStepIndicator') as HTMLLIElement
+	const verificationStepIndicator = document.getElementById('verificationStepIndicator') as HTMLLIElement
+
+	const emailForm = document.getElementById('emailForm') as HTMLFormElement
+	const emailInput = document.getElementById('signupEmail') as HTMLInputElement
+	const emailFormError = document.getElementById('emailFormError') as HTMLElement
+	const emailSubmitButton = document.getElementById('emailSubmitButton') as HTMLButtonElement
+
+	const verificationForm = document.getElementById('verificationForm') as HTMLFormElement
+	const verificationEmail = document.getElementById('verificationEmail') as HTMLElement
+	const codeInput = document.getElementById('signupCode') as HTMLInputElement
+	const passwordInput = document.getElementById('signupPassword') as HTMLInputElement
+	const confirmPasswordInput = document.getElementById('confirmPassword') as HTMLInputElement
+	const verificationNotice = document.getElementById('verificationNotice') as HTMLElement
+	const verificationFormError = document.getElementById('verificationFormError') as HTMLElement
+	const expiryStatus = document.getElementById('expiryStatus') as HTMLElement
+	const verificationSubmitButton = document.getElementById('verificationSubmitButton') as HTMLButtonElement
+	const resendButton = document.getElementById('resendButton') as HTMLButtonElement
+	const resendStatus = document.getElementById('resendStatus') as HTMLElement
+	const changeEmailButton = document.getElementById('changeEmailButton') as HTMLButtonElement
+
+	const completion = document.getElementById('completion') as HTMLElement
+	const completionEmail = document.getElementById('completionEmail') as HTMLElement
+	const authSwitch = document.getElementById('authSwitch') as HTMLParagraphElement
+
+	const RESEND_COOLDOWN_SECONDS = 60
+
+	let signupSessionId: string | null = null
+	let registeredEmail = ''
+	let sessionTimer: number | null = null
+	let resendRemaining = 0
+	let expiresRemaining = 0
+	let sessionExpired = false
+	let isSubmittingSignup = false
+	let isResending = false
+
+	function showError(element: HTMLElement, message: string): void {
+		element.textContent = message
+		element.classList.add('visible')
+	}
+
+	function clearError(element: HTMLElement): void {
+		element.textContent = ''
+		element.classList.remove('visible')
+	}
+
+	function showNotice(message: string): void {
+		verificationNotice.textContent = message
+		verificationNotice.hidden = false
+	}
+
+	function clearNotice(): void {
+		verificationNotice.textContent = ''
+		verificationNotice.hidden = true
+	}
+
+	function setInputsDisabled(form: HTMLFormElement, disabled: boolean): void {
+		form.querySelectorAll<HTMLInputElement>('input').forEach((input) => {
+			input.disabled = disabled
+		})
+	}
+
+	function formatTime(seconds: number): string {
+		const minutes = Math.floor(seconds / 60)
+		const remainingSeconds = seconds % 60
+		return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`
+	}
+
+	function clearSessionTimer(): void {
+		if (sessionTimer !== null) {
+			window.clearInterval(sessionTimer)
+			sessionTimer = null
+		}
+	}
+
+	function updateVerificationControls(): void {
+		verificationSubmitButton.disabled =
+			isSubmittingSignup || sessionExpired || signupSessionId === null
+		verificationSubmitButton.textContent = isSubmittingSignup
+			? '登録中...'
+			: sessionExpired
+				? '再送信してください'
+				: '登録する'
+
+		resendButton.disabled = isResending || resendRemaining > 0
+		resendButton.textContent = isResending ? '再送信中...' : '認証コードを再送信'
+		resendStatus.textContent =
+			resendRemaining > 0 && !isResending
+				? `${resendRemaining}秒後に送信できます`
+				: ''
+		expiryStatus.textContent = sessionExpired
+			? '登録用セッションの有効期限が切れました。認証コードを再送信してください。'
+			: `認証コードの有効期限: ${formatTime(expiresRemaining)}`
+	}
+
+	function startSessionTimer(expiresIn: number): void {
+		clearSessionTimer()
+		resendRemaining = RESEND_COOLDOWN_SECONDS
+		expiresRemaining = Math.max(0, Math.floor(expiresIn))
+		sessionExpired = expiresRemaining === 0
+		updateVerificationControls()
+
+		sessionTimer = window.setInterval(() => {
+			resendRemaining = Math.max(0, resendRemaining - 1)
+			expiresRemaining = Math.max(0, expiresRemaining - 1)
+
+			if (expiresRemaining === 0 && !sessionExpired) {
+				sessionExpired = true
+				showError(
+					verificationFormError,
+					'登録用セッションの有効期限が切れました。認証コードを再送信してください。',
+				)
+			}
+
+			updateVerificationControls()
+
+			if (expiresRemaining === 0) {
+				clearSessionTimer()
+			}
+		}, 1000)
+	}
+
+	function showVerificationStep(): void {
+		emailForm.hidden = true
+		verificationForm.hidden = false
+		authSwitch.hidden = false
+		emailStepIndicator.className = 'step is-complete'
+		emailStepIndicator.removeAttribute('aria-current')
+		verificationStepIndicator.className = 'step is-active'
+		verificationStepIndicator.setAttribute('aria-current', 'step')
+		verificationEmail.textContent = registeredEmail
+		codeInput.value = ''
+		passwordInput.value = ''
+		confirmPasswordInput.value = ''
+		clearError(emailFormError)
+		clearError(verificationFormError)
+		clearNotice()
+		updateVerificationControls()
+		codeInput.focus()
+	}
+
+	function showEmailStep(message?: string): void {
+		clearSessionTimer()
+		signupSessionId = null
+		registeredEmail = ''
+		resendRemaining = 0
+		expiresRemaining = 0
+		sessionExpired = false
+		isSubmittingSignup = false
+		isResending = false
+		verificationForm.reset()
+		setInputsDisabled(verificationForm, false)
+		setInputsDisabled(emailForm, false)
+		emailSubmitButton.disabled = false
+		emailSubmitButton.textContent = '認証コードを送信'
+		emailForm.hidden = false
+		verificationForm.hidden = true
+		completion.hidden = true
+		title.hidden = false
+		subtitle.hidden = false
+		steps.hidden = false
+		authSwitch.hidden = false
+		title.textContent = '新規登録'
+		subtitle.textContent = 'メールアドレスを認証してアカウントを作成します。'
+		emailStepIndicator.className = 'step is-active'
+		emailStepIndicator.setAttribute('aria-current', 'step')
+		verificationStepIndicator.className = 'step'
+		verificationStepIndicator.removeAttribute('aria-current')
+		clearError(emailFormError)
+		clearError(verificationFormError)
+		clearNotice()
+		if (message) {
+			showError(emailFormError, message)
+		}
+		emailInput.focus()
+	}
+
+	function emailRequestErrorMessage(error: unknown): string {
+		if (!(error instanceof ApiError)) {
+			return 'サーバーに接続できませんでした。時間をおいて再度お試しください。'
+		}
+		if (error.status === 400) {
+			return 'メールアドレスの形式が正しくありません。'
+		}
+		if (error.status === 429) {
+			return '認証コードの再送信間隔が短すぎます。しばらく待ってから再度お試しください。'
+		}
+		return '認証コードを送信できませんでした。時間をおいて再度お試しください。'
+	}
+
+	function signupErrorMessage(error: unknown): string {
+		if (!(error instanceof ApiError)) {
+			return 'サーバーに接続できませんでした。時間をおいて再度お試しください。'
+		}
+		if (error.status === 400) {
+			return '入力内容を確認してください。'
+		}
+		if (error.status === 401) {
+			return '認証コードが正しくないか、登録用セッションの有効期限が切れています。'
+		}
+		if (error.status === 409) {
+			return 'このメールアドレスは登録済みです。ログイン画面からログインしてください。'
+		}
+		if (error.status === 429) {
+			return '認証コードの試行回数が上限に達しました。しばらく待ってから再送信してください。'
+		}
+		return '登録に失敗しました。時間をおいて再度お試しください。'
+	}
+
+	document.querySelectorAll<HTMLButtonElement>('[data-toggle-password]').forEach((button) => {
+		button.addEventListener('click', () => {
+			const targetId = button.dataset.target
+			if (!targetId) return
+			const input = document.getElementById(targetId) as HTMLInputElement | null
+			if (!input) return
+
+			const isHidden = input.type === 'password'
+			input.type = isHidden ? 'text' : 'password'
+			button.setAttribute('aria-pressed', String(isHidden))
+			button.setAttribute('aria-label', isHidden ? 'パスワードを非表示' : 'パスワードを表示')
+		})
+	})
+
+	emailForm.addEventListener('submit', async (event) => {
+		event.preventDefault()
+		clearError(emailFormError)
+
+		const email = emailInput.value.trim()
+		emailInput.value = email
+		if (!emailInput.validity.valid) {
+			showError(emailFormError, '正しいメールアドレスを入力してください。')
+			emailInput.focus()
+			return
+		}
+
+		emailSubmitButton.disabled = true
+		emailSubmitButton.textContent = '送信中...'
+		setInputsDisabled(emailForm, true)
+
+		try {
+			const data = await startSignup({ email })
+			signupSessionId = data.session_id
+			registeredEmail = email
+			showVerificationStep()
+			startSessionTimer(data.expires_in)
+		} catch (error) {
+			console.error('startSignup error:', error)
+			showError(emailFormError, emailRequestErrorMessage(error))
+		} finally {
+			emailSubmitButton.disabled = false
+			emailSubmitButton.textContent = '認証コードを送信'
+			setInputsDisabled(emailForm, false)
+		}
+	})
+
+	resendButton.addEventListener('click', async () => {
+		if (!registeredEmail || isResending || resendRemaining > 0) return
+
+		clearError(verificationFormError)
+		clearNotice()
+		isResending = true
+		updateVerificationControls()
+
+		try {
+			const data = await startSignup({ email: registeredEmail })
+			signupSessionId = data.session_id
+			verificationForm.reset()
+			startSessionTimer(data.expires_in)
+			showNotice('認証コードの再送信を受け付けました。')
+			codeInput.focus()
+		} catch (error) {
+			console.error('resendSignupCode error:', error)
+			showError(verificationFormError, emailRequestErrorMessage(error))
+		} finally {
+			isResending = false
+			updateVerificationControls()
+		}
+	})
+
+	verificationForm.addEventListener('submit', async (event) => {
+		event.preventDefault()
+		clearError(verificationFormError)
+		clearNotice()
+
+		if (!signupSessionId || sessionExpired) {
+			showError(
+				verificationFormError,
+				'登録用セッションが無効です。認証コードを再送信してください。',
+			)
+			return
+		}
+
+		const code = codeInput.value.trim()
+		const password = passwordInput.value
+		const confirmPassword = confirmPasswordInput.value
+
+		if (!/^\d{6}$/.test(code)) {
+			showError(verificationFormError, '6桁の認証コードを入力してください。')
+			codeInput.focus()
+			return
+		}
+
+		const passwordLength = Array.from(password).length
+		if (passwordLength < 8 || passwordLength > 72) {
+			showError(verificationFormError, 'パスワードは8〜72文字で入力してください。')
+			passwordInput.focus()
+			return
+		}
+
+		if (password !== confirmPassword) {
+			showError(verificationFormError, 'パスワード（確認）が一致しません。')
+			confirmPasswordInput.focus()
+			return
+		}
+
+		isSubmittingSignup = true
+		verificationSubmitButton.disabled = true
+		verificationSubmitButton.textContent = '登録中...'
+		setInputsDisabled(verificationForm, true)
+		updateVerificationControls()
+
+		try {
+			await signup({ session_id: signupSessionId, code, password })
+			clearSessionTimer()
+			signupSessionId = null
+			verificationForm.reset()
+			completionEmail.textContent = registeredEmail
+			verificationForm.hidden = true
+			completion.hidden = false
+			title.hidden = true
+			subtitle.hidden = true
+			steps.hidden = true
+			authSwitch.hidden = true
+		} catch (error) {
+			console.error('signup error:', error)
+			showError(verificationFormError, signupErrorMessage(error))
+		} finally {
+			isSubmittingSignup = false
+			setInputsDisabled(verificationForm, false)
+			updateVerificationControls()
+		}
+	})
+
+	changeEmailButton.addEventListener('click', () => {
+		showEmailStep()
+	})
+
+	window.addEventListener('pagehide', clearSessionTimer)
+</script>

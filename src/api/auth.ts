@@ -1,5 +1,12 @@
 import { apiClient } from './client'
-import type { SigninRequest, SigninResponse } from './types'
+import type {
+  SigninRequest,
+  SigninResponse,
+  SignupRequest,
+  SignupResponse,
+  StartSignupRequest,
+  StartSignupResponse,
+} from './types'
 
 export async function signin(
   credentials: SigninRequest,
@@ -13,5 +20,21 @@ export async function signin(
 export async function signout(): Promise<void> {
   return apiClient<void>('/signout', {
     method: 'POST',
+  })
+}
+
+export async function startSignup(
+  request: StartSignupRequest,
+): Promise<StartSignupResponse> {
+  return apiClient<StartSignupResponse>('/email', {
+    method: 'POST',
+    body: request,
+  })
+}
+
+export async function signup(request: SignupRequest): Promise<SignupResponse> {
+  return apiClient<SignupResponse>('/signup', {
+    method: 'POST',
+    body: request,
   })
 }
