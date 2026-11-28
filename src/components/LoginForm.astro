@@ -179,7 +179,24 @@
 </style>
 
 <script>
-	import { ApiError, setStoredUserId, signin } from '../api'
+	import {
+		ApiError,
+		clearStoredUserId,
+		me,
+		setStoredUserId,
+		signin,
+	} from '../api'
+
+	me()
+		.then((data) => {
+			if (data.user_id) {
+				setStoredUserId(data.user_id)
+			}
+			window.location.replace('/home')
+		})
+		.catch(() => {
+			clearStoredUserId()
+		})
 
 	const togglePassword = document.getElementById('togglePassword')
 	const passwordInput = document.getElementById(

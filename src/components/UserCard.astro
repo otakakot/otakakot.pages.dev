@@ -48,20 +48,35 @@
 </style>
 
 <script>
-	import { clearStoredUserId, getStoredUserId, signout } from '../api'
+	import {
+		clearStoredUserId,
+		getStoredUserId,
+		me,
+		setStoredUserId,
+		signout,
+	} from '../api'
 
 	const userIdElement = document.getElementById('userId')
 	const logoutButton = document.getElementById(
 		'logoutButton',
 	) as HTMLButtonElement | null
 
-	const userId = getStoredUserId()
-
-	if (!userId) {
-		window.location.replace('/')
-	} else if (userIdElement) {
-		userIdElement.textContent = userId
+	const storedUserId = getStoredUserId()
+	if (storedUserId && userIdElement) {
+		userIdElement.textContent = storedUserId
 	}
+
+	me()
+		.then((data) => {
+			setStoredUserId(data.user_id)
+			if (userIdElement) {
+				userIdElement.textContent = data.user_id
+			}
+		})
+		.catch(() => {
+			clearStoredUserId()
+			window.location.replace('/')
+		})
 
 	logoutButton?.addEventListener('click', async () => {
 		logoutButton.disabled = true

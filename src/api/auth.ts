@@ -1,5 +1,6 @@
 import { apiClient } from './client'
 import type {
+  MeResponse,
   SigninRequest,
   SigninResponse,
   SignupRequest,
@@ -7,6 +8,12 @@ import type {
   StartSignupRequest,
   StartSignupResponse,
 } from './types'
+
+export async function me(): Promise<MeResponse> {
+  return apiClient<MeResponse>('/me', {
+    method: 'GET',
+  })
+}
 
 export async function signin(
   credentials: SigninRequest,

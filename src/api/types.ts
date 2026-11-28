@@ -26,6 +26,10 @@ export interface SignupResponse {
   user_id: string
 }
 
+export interface MeResponse {
+  user_id: string
+}
+
 export interface ApiErrorResponse {
   message?: string
   error?: string

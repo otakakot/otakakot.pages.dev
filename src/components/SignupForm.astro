@@ -449,7 +449,25 @@
 </style>
 
 <script>
-	import { ApiError, signup, startSignup } from '../api'
+	import {
+		ApiError,
+		clearStoredUserId,
+		me,
+		setStoredUserId,
+		signup,
+		startSignup,
+	} from '../api'
+
+	me()
+		.then((data) => {
+			if (data.user_id) {
+				setStoredUserId(data.user_id)
+			}
+			window.location.replace('/home')
+		})
+		.catch(() => {
+			clearStoredUserId()
+		})
 
 	const title = document.getElementById('signupTitle') as HTMLHeadingElement
 	const subtitle = document.getElementById('signupSubtitle') as HTMLParagraphElement
