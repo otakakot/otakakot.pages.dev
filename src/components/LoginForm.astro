@@ -251,9 +251,15 @@
 		conditionalPasskeyPending = true
 		try {
 			if (!(await isConditionalPasskeySupported())) return
-			const data = await signinWithPasskey('optional')
+			const data = await signinWithPasskey('conditional')
 			if (data) completeSignin(data)
 		} catch (error) {
+			if (
+				error instanceof DOMException &&
+				(error.name === 'NotAllowedError' || error.name === 'AbortError')
+			) {
+				return
+			}
 			console.error('conditional passkey signin error:', error)
 			showError(getPasskeyErrorMessage(error, 'signin'))
 		} finally {
