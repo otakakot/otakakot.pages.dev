@@ -1,0 +1,37 @@
+---
+import PasskeyManager from '../components/PasskeyManager.astro'
+import Layout from '../layouts/Layout.astro'
+---
+
+<Layout title="パスキー管理 | otakakot" description="パスキーの登録・削除を管理します">
+	<main class="center">
+		<div class="card passkey-page">
+			<a class="back-link" href="/home">← ホームへ戻る</a>
+			<h1>パスキー管理</h1>
+			<PasskeyManager />
+		</div>
+	</main>
+</Layout>
+
+<style>
+	.back-link {
+		display: inline-block;
+		margin-bottom: 20px;
+		font-size: 13px;
+		color: var(--primary);
+		text-decoration: underline;
+	}
+
+	.passkey-page h1 {
+		margin-bottom: 24px;
+	}
+</style>
+
+<script>
+	import { clearStoredUserId, me } from '../api'
+
+	me().catch(() => {
+		clearStoredUserId()
+		window.location.replace('/')
+	})
+</script>

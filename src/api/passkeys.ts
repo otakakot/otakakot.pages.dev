@@ -100,6 +100,41 @@ export function isPasskeySupported(): boolean {
   )
 }
 
+function getBrowserName(): string {
+  const userAgent = navigator.userAgent
+  if (userAgent.includes('Edg/') || userAgent.includes('EdgiOS')) return 'Edge'
+  if (userAgent.includes('OPR/') || userAgent.includes('OPiOS')) return 'Opera'
+  if (userAgent.includes('SamsungBrowser')) return 'Samsung Internet'
+  if (userAgent.includes('CriOS')) return 'Chrome'
+  if (userAgent.includes('FxiOS') || userAgent.includes('Firefox/'))
+    return 'Firefox'
+  if (userAgent.includes('Chrome/')) return 'Chrome'
+  if (userAgent.includes('Safari/')) return 'Safari'
+  return 'ブラウザ'
+}
+
+function getDeviceName(): string {
+  const userAgent = navigator.userAgent
+  if (userAgent.includes('iPhone')) return 'iPhone'
+  if (
+    userAgent.includes('iPad') ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  ) {
+    return 'iPad'
+  }
+  if (userAgent.includes('Android')) return 'Android'
+  if (userAgent.includes('CrOS')) return 'ChromeOS'
+  if (userAgent.includes('Macintosh')) return 'Mac'
+  if (userAgent.includes('Windows')) return 'Windows PC'
+  if (userAgent.includes('Linux')) return 'Linux PC'
+  return 'デバイス'
+}
+
+export function getDefaultPasskeyName(): string {
+  if (typeof navigator === 'undefined') return 'パスキー'
+  return `${getBrowserName()} (${getDeviceName()})`
+}
+
 export async function isConditionalPasskeySupported(): Promise<boolean> {
   if (
     !isPasskeySupported() ||
@@ -172,6 +207,7 @@ function serializeCredential(credential: PublicKeyCredential) {
 }
 
 export async function registerPasskey(name?: string): Promise<Passkey | null> {
+  const passkeyName = name?.trim() || getDefaultPasskeyName()
   const options = await beginPasskeyAttestation()
   const credential = (await navigator.credentials.create({
     publicKey: toNativeCreationOptions(options),
@@ -180,7 +216,7 @@ export async function registerPasskey(name?: string): Promise<Passkey | null> {
 
   const response = credential.response as AuthenticatorAttestationResponse
   return finishPasskeyAttestation({
-    name: name?.trim(),
+    name: passkeyName,
     ...serializeCredential(credential),
     response: {
       clientDataJSON: encodeBase64Url(response.clientDataJSON),
