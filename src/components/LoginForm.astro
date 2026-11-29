@@ -10,7 +10,7 @@
 	<form id="loginForm" novalidate>
 		<div class="field">
 			<label class="label" for="email">メールアドレス</label>
-			<input class="input" id="email" name="email" type="email" autocomplete="email" required placeholder="" />
+			<input class="input" id="email" name="email" type="email" autocomplete="webauthn" required placeholder="" />
 		</div>
 
 		<div class="field">
@@ -182,21 +182,13 @@
 	import {
 		ApiError,
 		clearStoredUserId,
+		getPasskeyErrorMessage,
+		isConditionalPasskeySupported,
 		me,
 		setStoredUserId,
 		signin,
+		signinWithPasskey,
 	} from '../api'
-
-	me()
-		.then((data) => {
-			if (data.user_id) {
-				setStoredUserId(data.user_id)
-			}
-			window.location.replace('/home')
-		})
-		.catch(() => {
-			clearStoredUserId()
-		})
 
 	const togglePassword = document.getElementById('togglePassword')
 	const passwordInput = document.getElementById(
@@ -208,6 +200,7 @@
 	) as HTMLButtonElement | null
 	const formError = document.getElementById('formError')
 	const emailInput = document.getElementById('email') as HTMLInputElement | null
+	let conditionalPasskeyPending = false
 
 	togglePassword?.addEventListener('click', () => {
 		if (!passwordInput) return
@@ -221,8 +214,8 @@
 
 	function showError(message: string) {
 		if (!formError) return
-		formError.textContent = message
 		formError.classList.add('visible')
+		formError.textContent = message
 	}
 
 	function clearError() {
@@ -236,6 +229,41 @@
 		submitButton.disabled = loading
 		submitButton.textContent = loading ? 'ログイン中...' : 'ログイン'
 	}
+
+	function completeSignin(data: { user_id: string }) {
+		if (data.user_id) {
+			setStoredUserId(data.user_id)
+		}
+		window.location.replace('/home')
+	}
+
+	me()
+		.then(completeSignin)
+		.catch(() => {
+			clearStoredUserId()
+		})
+
+	async function startConditionalPasskeyLogin() {
+		if (!emailInput || conditionalPasskeyPending || submitButton?.disabled) {
+			return
+		}
+
+		conditionalPasskeyPending = true
+		try {
+			if (!(await isConditionalPasskeySupported())) return
+			const data = await signinWithPasskey('optional')
+			if (data) completeSignin(data)
+		} catch (error) {
+			console.error('conditional passkey signin error:', error)
+			showError(getPasskeyErrorMessage(error, 'signin'))
+		} finally {
+			conditionalPasskeyPending = false
+		}
+	}
+
+	emailInput?.addEventListener('focus', () => {
+		void startConditionalPasskeyLogin()
+	})
 
 	loginForm?.addEventListener('submit', async (event) => {
 		event.preventDefault()
@@ -260,11 +288,7 @@
 		setLoading(true)
 
 		try {
-			const data = await signin({ email, password })
-			if (data.user_id) {
-				setStoredUserId(data.user_id)
-			}
-			window.location.href = '/home'
+			completeSignin(await signin({ email, password }))
 		} catch (error) {
 			console.error('signin error:', error)
 			if (error instanceof ApiError) {

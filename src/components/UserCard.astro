@@ -12,7 +12,37 @@
 		</div>
 	</div>
 
-	<button type="button" class="btn btn-danger" id="logoutButton">ログアウト</button>
+	<section class="passkey-section" aria-labelledby="passkeyHeading">
+		<h2 id="passkeyHeading">パスキー</h2>
+		<p class="passkey-help" id="passkeyHelp">
+			デバイスの生体認証やPINを登録すると、パスワードなしでサインインできます。
+		</p>
+
+		<form id="passkeyForm" novalidate>
+			<label class="passkey-label" for="passkeyName">パスキー名（任意）</label>
+			<input
+				class="passkey-input"
+				id="passkeyName"
+				name="name"
+				type="text"
+				autocomplete="off"
+				maxlength="100"
+				placeholder="MacBook Pro"
+				aria-describedby="passkeyHelp passkeyFeedback"
+				disabled
+			/>
+
+			<p id="passkeyFeedback" class="passkey-feedback" role="status" aria-live="polite"></p>
+
+			<button type="submit" class="btn btn-primary" id="passkeySubmitButton" disabled>
+				パスキーを登録
+			</button>
+		</form>
+	</section>
+
+	<div class="logout">
+		<button type="button" class="btn btn-danger" id="logoutButton">ログアウト</button>
+	</div>
 </div>
 
 <style>
@@ -45,13 +75,113 @@
 		color: var(--text);
 		font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 	}
+
+	.passkey-section {
+		margin: 28px 0;
+		padding-top: 24px;
+		border-top: 1px solid var(--border);
+		text-align: left;
+	}
+
+	.passkey-section h2 {
+		margin: 0 0 8px;
+		font-size: 17px;
+		font-weight: 700;
+	}
+
+	.passkey-help {
+		margin: 0 0 18px;
+		font-size: 13px;
+		line-height: 1.7;
+		color: var(--muted);
+	}
+
+	.passkey-label {
+		display: block;
+		margin-bottom: 6px;
+		font-size: 13px;
+		font-weight: 500;
+		color: var(--subtle);
+	}
+
+	.passkey-input {
+		width: 100%;
+		padding: 14px;
+		font-size: 14px;
+		background: var(--input-bg);
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		color: var(--text);
+		outline: none;
+		transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+	}
+
+	.passkey-input:focus {
+		background: var(--card);
+		border-color: var(--primary);
+		box-shadow: 0 0 0 3px rgba(62, 79, 99, 0.10);
+	}
+
+	.passkey-input:disabled {
+		cursor: not-allowed;
+		opacity: 0.6;
+	}
+
+	.passkey-feedback {
+		display: none;
+		margin: 12px 0 0;
+		padding: 12px 14px;
+		font-size: 13px;
+		line-height: 1.6;
+		border-radius: 10px;
+	}
+
+	.passkey-feedback.visible {
+		display: block;
+	}
+
+	.passkey-error {
+		color: #b42318;
+		background: #fef3f2;
+		border: 1px solid #fecdca;
+	}
+
+	.passkey-success {
+		color: #067647;
+		background: #ecfdf3;
+		border: 1px solid #abefc6;
+	}
+
+	.passkey-section .btn {
+		margin-top: 16px;
+	}
+
+	.logout {
+		padding-top: 24px;
+		border-top: 1px solid var(--border);
+	}
+
+	@media (max-width: 480px) {
+		.info-row {
+			align-items: flex-start;
+			gap: 12px;
+		}
+
+		.info-value {
+			text-align: right;
+			overflow-wrap: anywhere;
+		}
+	}
 </style>
 
 <script>
 	import {
 		clearStoredUserId,
+		getPasskeyErrorMessage,
 		getStoredUserId,
+		isPasskeySupported,
 		me,
+		registerPasskey,
 		setStoredUserId,
 		signout,
 	} from '../api'
@@ -60,11 +190,40 @@
 	const logoutButton = document.getElementById(
 		'logoutButton',
 	) as HTMLButtonElement | null
+	const passkeyForm = document.getElementById('passkeyForm') as HTMLFormElement | null
+	const passkeyNameInput = document.getElementById(
+		'passkeyName',
+	) as HTMLInputElement | null
+	const passkeySubmitButton = document.getElementById(
+		'passkeySubmitButton',
+	) as HTMLButtonElement | null
+	const passkeyHelp = document.getElementById('passkeyHelp')
+	const passkeyFeedback = document.getElementById('passkeyFeedback')
+	const passkeySupported = isPasskeySupported()
 
 	const storedUserId = getStoredUserId()
 	if (storedUserId && userIdElement) {
 		userIdElement.textContent = storedUserId
 	}
+
+	function showPasskeyFeedback(type: 'error' | 'success', message: string) {
+		if (!passkeyFeedback) return
+		passkeyFeedback.className = `passkey-feedback passkey-${type} visible`
+		passkeyFeedback.textContent = message
+	}
+
+	function setPasskeyLoading(loading: boolean) {
+		const disabled = loading || !passkeySupported
+		if (passkeyNameInput) {
+			passkeyNameInput.disabled = disabled
+		}
+		if (passkeySubmitButton) {
+			passkeySubmitButton.disabled = disabled
+			passkeySubmitButton.textContent = loading ? '登録中...' : 'パスキーを登録'
+		}
+	}
+
+	setPasskeyLoading(false)
 
 	me()
 		.then((data) => {
@@ -72,11 +231,37 @@
 			if (userIdElement) {
 				userIdElement.textContent = data.user_id
 			}
+
+			if (!passkeySupported && passkeyHelp) {
+				passkeyHelp.textContent =
+					'このブラウザまたは接続環境ではパスキーを利用できません。'
+			}
 		})
 		.catch(() => {
 			clearStoredUserId()
 			window.location.replace('/')
 		})
+
+	passkeyForm?.addEventListener('submit', async (event) => {
+		event.preventDefault()
+		passkeyFeedback?.classList.remove('visible')
+		setPasskeyLoading(true)
+
+		try {
+			const passkey = await registerPasskey(passkeyNameInput?.value)
+			if (!passkey) return
+			const passkeyLabel = passkey.name || 'パスキー'
+			showPasskeyFeedback('success', `「${passkeyLabel}」を登録しました。`)
+			if (passkeyNameInput) {
+				passkeyNameInput.value = ''
+			}
+		} catch (error) {
+			console.error('passkey registration error:', error)
+			showPasskeyFeedback('error', getPasskeyErrorMessage(error, 'register'))
+		} finally {
+			setPasskeyLoading(false)
+		}
+	})
 
 	logoutButton?.addEventListener('click', async () => {
 		logoutButton.disabled = true
