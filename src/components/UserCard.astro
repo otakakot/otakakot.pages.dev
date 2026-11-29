@@ -18,6 +18,25 @@
 			デバイスの生体認証やPINを登録すると、パスワードなしでサインインできます。
 		</p>
 
+		<h3 class="passkey-list-heading" id="passkeyListHeading">登録済みパスキー</h3>
+		<p
+			class="passkey-list-feedback"
+			id="passkeyListFeedback"
+			role="status"
+			aria-live="polite"
+		>
+			読み込み中...
+		</p>
+		<ul
+			class="passkey-list"
+			id="passkeyList"
+			aria-labelledby="passkeyListHeading"
+			hidden
+		></ul>
+		<button type="button" class="passkey-retry" id="passkeyRetryButton" hidden>
+			再読み込み
+		</button>
+
 		<form id="passkeyForm" novalidate>
 			<label class="passkey-label" for="passkeyName">パスキー名（任意）</label>
 			<input
@@ -152,6 +171,85 @@
 		border: 1px solid #abefc6;
 	}
 
+	.passkey-section [hidden] {
+		display: none;
+	}
+
+	.passkey-list-heading {
+		margin: 24px 0 10px;
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	.passkey-list-feedback {
+		margin: 0;
+		font-size: 13px;
+		line-height: 1.6;
+		color: var(--muted);
+	}
+
+	.passkey-list-feedback.error {
+		color: #b42318;
+	}
+
+	.passkey-list {
+		display: grid;
+		gap: 10px;
+		margin: 12px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	:global(.passkey-item) {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 16px;
+		padding: 14px;
+		background: var(--input-bg);
+		border: 1px solid var(--border);
+		border-radius: 12px;
+	}
+
+	:global(.passkey-details) {
+		min-width: 0;
+	}
+
+	:global(.passkey-name) {
+		display: block;
+		font-size: 14px;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	:global(.passkey-meta) {
+		margin: 4px 0 0;
+		font-size: 12px;
+		line-height: 1.5;
+		color: var(--muted);
+	}
+
+	.passkey-section :global(.passkey-delete-button) {
+		flex-shrink: 0;
+		width: auto;
+		margin-top: 0;
+		padding: 9px 12px;
+		font-size: 12px;
+	}
+
+	.passkey-retry {
+		margin-top: 10px;
+		padding: 0;
+		font: inherit;
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--primary);
+		background: none;
+		border: none;
+		cursor: pointer;
+		text-decoration: underline;
+	}
+
 	.passkey-section .btn {
 		margin-top: 16px;
 	}
@@ -171,18 +269,27 @@
 			text-align: right;
 			overflow-wrap: anywhere;
 		}
+
+		:global(.passkey-item) {
+			align-items: flex-start;
+		}
 	}
 </style>
 
 <script>
 	import {
+		ApiError,
 		clearStoredUserId,
+		deletePasskey,
 		getPasskeyErrorMessage,
 		getStoredUserId,
 		isPasskeySupported,
+		listPasskeys,
 		me,
+		type Passkey,
 		registerPasskey,
 		setStoredUserId,
+		signalUnknownPasskey,
 		signout,
 	} from '../api'
 
@@ -199,11 +306,36 @@
 	) as HTMLButtonElement | null
 	const passkeyHelp = document.getElementById('passkeyHelp')
 	const passkeyFeedback = document.getElementById('passkeyFeedback')
+	const passkeyList = document.getElementById('passkeyList') as HTMLUListElement | null
+	const passkeyListFeedback = document.getElementById(
+		'passkeyListFeedback',
+	) as HTMLParagraphElement | null
+	const passkeyRetryButton = document.getElementById(
+		'passkeyRetryButton',
+	) as HTMLButtonElement | null
 	const passkeySupported = isPasskeySupported()
+	const passkeyDateFormatter = new Intl.DateTimeFormat('ja-JP', {
+		year: 'numeric',
+		month: 'short',
+		day: 'numeric',
+		hour: '2-digit',
+		minute: '2-digit',
+	})
+
+	let passkeys: Passkey[] = []
+	let passkeyRegistrationLoading = false
+	let passkeyListLoading = false
+	let passkeyListRequestVersion = 0
+	let deletingPasskeyId: string | null = null
 
 	const storedUserId = getStoredUserId()
 	if (storedUserId && userIdElement) {
 		userIdElement.textContent = storedUserId
+	}
+
+	function redirectToSignin() {
+		clearStoredUserId()
+		window.location.replace('/')
 	}
 
 	function showPasskeyFeedback(type: 'error' | 'success', message: string) {
@@ -212,14 +344,183 @@
 		passkeyFeedback.textContent = message
 	}
 
-	function setPasskeyLoading(loading: boolean) {
-		const disabled = loading || !passkeySupported
+	function updatePasskeyControls() {
+		const disabled =
+			passkeyRegistrationLoading || deletingPasskeyId !== null || !passkeySupported
 		if (passkeyNameInput) {
 			passkeyNameInput.disabled = disabled
 		}
 		if (passkeySubmitButton) {
 			passkeySubmitButton.disabled = disabled
-			passkeySubmitButton.textContent = loading ? '登録中...' : 'パスキーを登録'
+			passkeySubmitButton.textContent = passkeyRegistrationLoading
+				? '登録中...'
+				: 'パスキーを登録'
+		}
+	}
+
+	function setPasskeyLoading(loading: boolean) {
+		passkeyRegistrationLoading = loading
+		updatePasskeyControls()
+	}
+
+	function getPasskeyLabel(passkey: Passkey): string {
+		return passkey.name?.trim() || '名称未設定'
+	}
+
+	function formatPasskeyDate(value: string | null | undefined): string {
+		if (!value) return '未使用'
+		const normalized = value.includes('T')
+			? value
+			: `${value.replace(' ', 'T')}Z`
+		const date = new Date(normalized)
+		return Number.isNaN(date.getTime()) ? value : passkeyDateFormatter.format(date)
+	}
+
+	function setPasskeyListMessage(message: string, isError = false) {
+		passkeyList?.replaceChildren()
+		if (passkeyList) {
+			passkeyList.hidden = true
+		}
+		if (passkeyListFeedback) {
+			passkeyListFeedback.textContent = message
+			passkeyListFeedback.hidden = false
+			passkeyListFeedback.classList.toggle('error', isError)
+		}
+		if (passkeyRetryButton) {
+			passkeyRetryButton.hidden = !isError
+		}
+	}
+
+	function renderPasskeys(items: Passkey[]) {
+		if (!passkeyList || !passkeyListFeedback) return
+		passkeyList.replaceChildren()
+
+		if (items.length === 0) {
+			setPasskeyListMessage('登録済みのパスキーはありません。')
+			return
+		}
+
+		const fragment = document.createDocumentFragment()
+		for (const passkey of items) {
+			const label = getPasskeyLabel(passkey)
+			const item = document.createElement('li')
+			item.className = 'passkey-item'
+
+			const details = document.createElement('div')
+			details.className = 'passkey-details'
+
+			const name = document.createElement('strong')
+			name.className = 'passkey-name'
+			name.textContent = label
+
+			const createdAt = document.createElement('p')
+			createdAt.className = 'passkey-meta'
+			createdAt.textContent = `登録日時: ${formatPasskeyDate(passkey.created_at)}`
+
+			const lastUsedAt = document.createElement('p')
+			lastUsedAt.className = 'passkey-meta'
+			lastUsedAt.textContent = `最終使用日時: ${formatPasskeyDate(passkey.last_used_at)}`
+
+			const deleteButton = document.createElement('button')
+			deleteButton.type = 'button'
+			deleteButton.className = 'btn btn-danger passkey-delete-button'
+			deleteButton.textContent = '削除'
+			deleteButton.setAttribute('aria-label', `「${label}」を削除`)
+			deleteButton.disabled =
+				passkeyRegistrationLoading || deletingPasskeyId !== null
+			if (deletingPasskeyId === passkey.id) {
+				deleteButton.textContent = '削除中...'
+			}
+			deleteButton.addEventListener('click', () => {
+				void handlePasskeyDelete(passkey)
+			})
+
+			details.append(name, createdAt, lastUsedAt)
+			item.append(details, deleteButton)
+			fragment.append(item)
+		}
+
+		passkeyList.append(fragment)
+		passkeyList.hidden = false
+		passkeyListFeedback.hidden = true
+		passkeyListFeedback.classList.remove('error')
+		if (passkeyRetryButton) {
+			passkeyRetryButton.hidden = true
+		}
+	}
+
+	async function loadPasskeys(): Promise<void> {
+		const requestVersion = ++passkeyListRequestVersion
+		passkeyListLoading = true
+		setPasskeyListMessage('読み込み中...')
+
+		try {
+			const data = await listPasskeys()
+			if (requestVersion !== passkeyListRequestVersion) return
+			passkeys = data.passkeys
+			renderPasskeys(passkeys)
+		} catch (error) {
+			if (requestVersion !== passkeyListRequestVersion) return
+			console.error('passkey list error:', error)
+			if (error instanceof ApiError && error.status === 401) {
+				redirectToSignin()
+				return
+			}
+			setPasskeyListMessage('パスキー一覧を取得できませんでした。', true)
+		} finally {
+			if (requestVersion === passkeyListRequestVersion) {
+				passkeyListLoading = false
+			}
+		}
+	}
+
+	async function handlePasskeyDelete(passkey: Passkey): Promise<void> {
+		const label = getPasskeyLabel(passkey)
+		const confirmed = window.confirm(
+			`「${label}」を削除しますか？\n削除すると、このパスキーでのサインインはできなくなります。\n対応環境ではパスキーマネージャーにも削除を通知します。`,
+		)
+		if (!confirmed) return
+
+		deletingPasskeyId = passkey.id
+		updatePasskeyControls()
+		renderPasskeys(passkeys)
+		passkeyFeedback?.classList.remove('visible')
+
+		try {
+			await deletePasskey(passkey.id)
+			passkeys = passkeys.filter((item) => item.id !== passkey.id)
+			const signaled = await signalUnknownPasskey(passkey)
+			showPasskeyFeedback(
+				'success',
+				signaled
+					? `「${label}」を削除し、パスキーマネージャーにも削除を通知しました。`
+					: `「${label}」を削除しました。パスキーマネージャーに残る場合は、そちらでも削除してください。`,
+			)
+		} catch (error) {
+			console.error('passkey deletion error:', error)
+			if (error instanceof ApiError && error.status === 401) {
+				redirectToSignin()
+				return
+			}
+			if (error instanceof ApiError && error.status === 404) {
+				passkeys = passkeys.filter((item) => item.id !== passkey.id)
+				const signaled = await signalUnknownPasskey(passkey)
+				showPasskeyFeedback(
+					'success',
+					signaled
+						? 'このパスキーはすでに削除されており、パスキーマネージャーにも削除を通知しました。'
+						: 'このパスキーはすでに削除されています。パスキーマネージャーに残る場合は、そちらでも削除してください。',
+				)
+			} else {
+				showPasskeyFeedback(
+					'error',
+					'パスキーの削除に失敗しました。もう一度お試しください。',
+				)
+			}
+		} finally {
+			deletingPasskeyId = null
+			renderPasskeys(passkeys)
+			updatePasskeyControls()
 		}
 	}
 
@@ -236,30 +537,43 @@
 				passkeyHelp.textContent =
 					'このブラウザまたは接続環境ではパスキーを利用できません。'
 			}
+
+			void loadPasskeys()
 		})
 		.catch(() => {
-			clearStoredUserId()
-			window.location.replace('/')
+			redirectToSignin()
 		})
+
+	passkeyRetryButton?.addEventListener('click', () => {
+		void loadPasskeys()
+	})
 
 	passkeyForm?.addEventListener('submit', async (event) => {
 		event.preventDefault()
+		if (passkeyRegistrationLoading || deletingPasskeyId !== null) return
 		passkeyFeedback?.classList.remove('visible')
 		setPasskeyLoading(true)
+		if (!passkeyListLoading) {
+			renderPasskeys(passkeys)
+		}
 
 		try {
 			const passkey = await registerPasskey(passkeyNameInput?.value)
 			if (!passkey) return
-			const passkeyLabel = passkey.name || 'パスキー'
+			const passkeyLabel = getPasskeyLabel(passkey)
 			showPasskeyFeedback('success', `「${passkeyLabel}」を登録しました。`)
 			if (passkeyNameInput) {
 				passkeyNameInput.value = ''
 			}
+			await loadPasskeys()
 		} catch (error) {
 			console.error('passkey registration error:', error)
 			showPasskeyFeedback('error', getPasskeyErrorMessage(error, 'register'))
 		} finally {
 			setPasskeyLoading(false)
+			if (!passkeyListLoading) {
+				renderPasskeys(passkeys)
+			}
 		}
 	})
 
@@ -273,7 +587,6 @@
 			console.error('signout error:', error)
 		}
 
-		clearStoredUserId()
-		window.location.replace('/')
+		redirectToSignin()
 	})
 </script>

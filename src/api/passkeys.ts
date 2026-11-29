@@ -4,11 +4,57 @@ import type {
   FinishPasskeyAssertionRequest,
   FinishPasskeyAttestationRequest,
   Passkey,
+  PasskeysResponse,
   PublicKeyCredentialCreationOptionsDto,
   PublicKeyCredentialDescriptorDto,
   PublicKeyCredentialRequestOptionsDto,
   SigninResponse,
 } from './types'
+
+export async function listPasskeys(): Promise<PasskeysResponse> {
+  return apiClient<PasskeysResponse>('/passkeys', { method: 'GET' })
+}
+
+export async function deletePasskey(id: string): Promise<void> {
+  return apiClient<void>(`/passkeys/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+
+export async function signalUnknownPasskey(
+  passkey: Pick<Passkey, 'credential_id'>,
+): Promise<boolean> {
+  if (
+    typeof PublicKeyCredential === 'undefined' ||
+    typeof PublicKeyCredential.signalUnknownCredential !== 'function' ||
+    !passkey.credential_id
+  ) {
+    return false
+  }
+
+  let timeoutId: number | undefined
+  try {
+    await Promise.race([
+      PublicKeyCredential.signalUnknownCredential({
+        rpId: window.location.hostname,
+        credentialId: passkey.credential_id,
+      }),
+      new Promise<never>((_, reject) => {
+        timeoutId = window.setTimeout(() => {
+          reject(new Error('passkey manager signal timed out'))
+        }, 3000)
+      }),
+    ])
+    return true
+  } catch (error) {
+    console.warn('failed to signal passkey deletion:', error)
+    return false
+  } finally {
+    if (timeoutId !== undefined) {
+      window.clearTimeout(timeoutId)
+    }
+  }
+}
 
 export async function beginPasskeyAttestation(): Promise<PublicKeyCredentialCreationOptionsDto> {
   return apiClient<PublicKeyCredentialCreationOptionsDto>(
